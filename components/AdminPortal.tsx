@@ -776,7 +776,7 @@ export default function AdminPortal({
                   setPinInput(e.target.value);
                   setPinError("");
                 }}
-                placeholder="Enter passcode (default: 4110)"
+                placeholder="Enter passcode"
                 className="w-full px-4 py-3 text-center text-sm font-mono tracking-widest rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emu-green outline-none"
               />
               {pinError && (
