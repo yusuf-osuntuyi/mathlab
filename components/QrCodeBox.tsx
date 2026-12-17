@@ -13,9 +13,8 @@ export default function QrCodeBox({ action, color }: QrCodeBoxProps) {
   const [targetUrl, setTargetUrl] = useState<string>("");
 
   useEffect(() => {
-    const url = new URL(window.location.href);
+    const url = new URL(window.location.origin);
     url.search = `?action=${action}`;
-    url.hash = "";
     const fullUrl = url.toString();
     setTargetUrl(fullUrl);
 

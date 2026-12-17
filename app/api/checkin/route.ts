@@ -8,6 +8,8 @@ export async function POST(request: Request) {
     const eNumber = String(body?.eNumber || "").trim().toUpperCase() || "N/A";
     const course = String(body?.course || "").trim();
     const reason = String(body?.reason || "").trim();
+    const seat = String(body?.seat || "").trim();
+    const topic = String(body?.topic || "").trim();
 
     if (!name) {
       return NextResponse.json(
@@ -28,7 +30,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await createCheckIn({ name, eNumber, course, reason });
+    const result = await createCheckIn({
+      name,
+      eNumber,
+      course,
+      reason,
+      seat,
+      topic,
+    });
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     console.error("POST /api/checkin error:", err);
