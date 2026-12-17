@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #f8fafc;
+  color: #0f172a;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tappable {
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.tappable:active {
+  transform: scale(0.97);
+}
+
+.qr-box img {
+  margin: 0 auto;
+  border-radius: 0.75rem;
+}
+
+@keyframes pulse-soft {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.phone-shell {
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.16),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
+}
