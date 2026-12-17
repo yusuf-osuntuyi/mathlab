@@ -379,114 +379,159 @@ export default function StudentPortal() {
     <>
       {/* Unified Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emu-green flex items-center justify-center text-white font-extrabold text-lg shadow-sm shrink-0">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 sm:gap-3">
+            {/* Top Row: Brand + Mobile/Tablet Hamburger */}
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emu-green flex items-center justify-center text-white font-extrabold text-base sm:text-lg shadow-sm shrink-0">
                   E
                 </div>
-                <div>
-                  <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+                <div className="min-w-0">
+                  <h1 className="text-sm sm:text-lg font-bold text-slate-900 leading-tight truncate">
                     EMU Math Lab
                   </h1>
-                  <p className="text-xs text-slate-500 font-medium">
+                  <p className="text-[11px] sm:text-xs text-slate-500 font-medium truncate">
                     411 Pray-Harrold • {occupancy}/{maxCapacity} seats •{" "}
                     {estWaitMins === 0 ? "No wait" : `~${estWaitMins}m wait`}
                   </p>
                 </div>
               </div>
+
+              {/* Mobile/Tablet Hamburger Button */}
+              <div className="relative xl:hidden shrink-0">
+                <button
+                  onClick={() => setMenuOpen((o) => !o)}
+                  aria-label="Settings menu"
+                  aria-expanded={menuOpen}
+                  className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition"
+                >
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M4 6h16M4 12h16M4 18h16"
+                    />
+                  </svg>
+                </button>
+              </div>
             </div>
 
-            <nav className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 w-full lg:w-auto overflow-x-auto">
-              <button
-                onClick={() => setTab("qr")}
-                className={`flex-1 lg:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
-                  tab === "qr"
-                    ? "bg-emu-green text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <nav
+                role="tablist"
+                aria-label="Math Lab Views"
+                className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 w-full xl:w-auto overflow-x-auto no-scrollbar"
               >
-                QR Station
-              </button>
-              <button
-                onClick={() => setTab("mobile")}
-                className={`flex-1 lg:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
-                  tab === "mobile"
-                    ? "bg-emu-green text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Check In / Out
-              </button>
-              <button
-                onClick={() => {
-                  setTab("hand");
-                  setHandPass(null);
-                  setHandError("");
-                }}
-                className={`flex-1 lg:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap flex items-center justify-center gap-1 ${
-                  tab === "hand"
-                    ? "bg-amber-500 text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <span>✋</span> Raise Hand
-              </button>
-              <button
-                onClick={() => setTab("tutors")}
-                className={`flex-1 lg:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
-                  tab === "tutors"
-                    ? "bg-emu-green text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Tutors &amp; Schedule
-              </button>
-              <button
-                onClick={() => setTab("admin")}
-                className={`flex-1 lg:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap flex items-center justify-center gap-1.5 ${
-                  tab === "admin"
-                    ? "bg-emu-green text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Admin &amp; Tutor View
-                <span className="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800">
-                  {waitingCount}
-                </span>
-              </button>
-            </nav>
-
-            {/* Settings Hamburger Menu */}
-            <div className="relative self-end lg:self-auto">
-              <button
-                onClick={() => setMenuOpen((o) => !o)}
-                aria-label="Settings menu"
-                className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition"
-              >
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+                <button
+                  role="tab"
+                  aria-selected={tab === "qr"}
+                  onClick={() => setTab("qr")}
+                  className={`flex-1 xl:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
+                    tab === "qr"
+                      ? "bg-emu-green text-white shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M4 6h16M4 12h16M4 18h16"
-                  />
-                </svg>
-              </button>
+                  QR Station
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={tab === "mobile"}
+                  onClick={() => setTab("mobile")}
+                  className={`flex-1 xl:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
+                    tab === "mobile"
+                      ? "bg-emu-green text-white shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Check In / Out
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={tab === "hand"}
+                  onClick={() => {
+                    setTab("hand");
+                    setHandPass(null);
+                    setHandError("");
+                  }}
+                  className={`flex-1 xl:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap flex items-center justify-center gap-1 ${
+                    tab === "hand"
+                      ? "bg-amber-500 text-white shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <span>✋</span> Raise Hand
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={tab === "tutors"}
+                  onClick={() => setTab("tutors")}
+                  className={`flex-1 xl:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
+                    tab === "tutors"
+                      ? "bg-emu-green text-white shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Tutors &amp; Schedule
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={tab === "admin"}
+                  onClick={() => setTab("admin")}
+                  className={`flex-1 xl:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                    tab === "admin"
+                      ? "bg-emu-green text-white shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Admin &amp; Tutor View
+                  <span className="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800">
+                    {waitingCount}
+                  </span>
+                </button>
+              </nav>
 
-              {menuOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setMenuOpen(false)}
-                  />
-                  <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 z-50 space-y-4">
+              {/* Desktop Hamburger Button */}
+              <div className="relative hidden xl:block shrink-0">
+                <button
+                  onClick={() => setMenuOpen((o) => !o)}
+                  aria-label="Settings menu"
+                  aria-expanded={menuOpen}
+                  className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition"
+                >
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M4 6h16M4 12h16M4 18h16"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Settings Dropdown (positioned cleanly for all viewports) */}
+          {menuOpen && (
+            <div className="relative">
+              <div
+                className="fixed inset-0 z-40"
+                onClick={() => setMenuOpen(false)}
+              />
+              <div className="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] max-w-xs bg-white rounded-2xl shadow-xl border border-slate-200 p-4 z-50 space-y-4">
                     <div className="pb-3 border-b border-slate-100">
                       <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
                         Lab Info &amp; Hours
@@ -587,10 +632,8 @@ export default function StudentPortal() {
                       )}
                     </div>
                   </div>
-                </>
+                </div>
               )}
-            </div>
-          </div>
         </div>
       </header>
 
@@ -608,7 +651,7 @@ export default function StudentPortal() {
         ))}
       </div>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
         {/* TAB 1: MOBILE CHECK-IN / CHECK-OUT */}
         {tab === "mobile" && (
           <div className="max-w-md mx-auto">
@@ -668,7 +711,7 @@ export default function StudentPortal() {
                           setCheckInError("");
                         }}
                         placeholder="e.g., Jordan"
-                        className="w-full px-3.5 py-3 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emu-green outline-none"
+                        className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emu-green outline-none"
                       />
                     </div>
                     <div>
@@ -683,7 +726,7 @@ export default function StudentPortal() {
                         value={eNumber}
                         onChange={(e) => setENumber(e.target.value)}
                         placeholder="E01234567"
-                        className="w-full px-3.5 py-3 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emu-green outline-none uppercase"
+                        className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emu-green outline-none uppercase"
                       />
                     </div>
                   </div>
@@ -790,7 +833,7 @@ export default function StudentPortal() {
                         value={topic}
                         onChange={(e) => setTopic(e.target.value)}
                         placeholder="e.g., Chain rule, Problem #4"
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emu-green outline-none"
+                        className="w-full px-3.5 py-2.5 text-base sm:text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emu-green outline-none"
                       />
                     </div>
                   </div>
@@ -930,7 +973,7 @@ export default function StudentPortal() {
                       value={checkoutSearch}
                       onChange={(e) => setCheckoutSearch(e.target.value)}
                       placeholder="Search name, E-Number, or course..."
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emu-green outline-none"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emu-green outline-none"
                     />
                   </div>
 
@@ -1128,7 +1171,7 @@ export default function StudentPortal() {
                           setHandError("");
                         }}
                         placeholder="e.g., Jordan"
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
+                        className="w-full px-3.5 py-2.5 text-base sm:text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
                       />
                     </div>
                   )}
@@ -1201,7 +1244,7 @@ export default function StudentPortal() {
                       value={handTopic}
                       onChange={(e) => setHandTopic(e.target.value)}
                       placeholder="e.g., Integration by parts, Problem 7"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
                     />
                   </div>
 
@@ -1330,14 +1373,54 @@ export default function StudentPortal() {
               ))}
             </div>
 
-            {/* Weekly Calendar Table */}
+            {/* Weekly Calendar (Cards on mobile, Table on tablet/desktop) */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/70">
                 <h3 className="font-bold text-slate-900 text-sm">
                   Weekly Tutoring Calendar (Mon – Fri)
                 </h3>
               </div>
-              <div className="overflow-x-auto">
+
+              {/* Mobile Cards */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {tutors.map((t) => (
+                  <div key={t.id} className="p-4 space-y-2.5">
+                    <div>
+                      <div className="font-bold text-slate-900 text-sm">
+                        {t.name}{" "}
+                        <span className="text-xs font-normal text-slate-400">
+                          ({t.role})
+                        </span>
+                      </div>
+                      <div className="text-xs text-emu-green font-medium">
+                        {t.specialty}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {WEEKDAYS.map((d) => (
+                        <div
+                          key={d}
+                          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100"
+                        >
+                          <span className="font-bold text-slate-500">{d}</span>
+                          <span
+                            className={
+                              t.schedule[d] === "Off"
+                                ? "text-slate-300"
+                                : "text-slate-800 font-semibold"
+                            }
+                          >
+                            {t.schedule[d]}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tablet / Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs sm:text-sm">
                   <thead className="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
                     <tr>

@@ -478,7 +478,7 @@ export default function AdminPortal({
       {/* Tutor Add/Edit Modal */}
       {tutorModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-slate-900">
                 {editingTutor.id ? "Edit Tutor" : "Add Tutor"}
@@ -622,7 +622,7 @@ export default function AdminPortal({
       {/* Edit Completed Visit Modal */}
       {visitModalOpen && editingVisit && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-slate-900">
                 Edit Completed Visit
@@ -777,7 +777,7 @@ export default function AdminPortal({
                   setPinError("");
                 }}
                 placeholder="Enter passcode"
-                className="w-full px-4 py-3 text-center text-sm font-mono tracking-widest rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emu-green outline-none"
+                className="w-full px-4 py-3 text-center text-base sm:text-sm font-mono tracking-widest rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emu-green outline-none"
               />
               {pinError && (
                 <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
@@ -1188,7 +1188,73 @@ export default function AdminPortal({
                   + Add Tutor
                 </button>
               </div>
-              <div className="overflow-x-auto">
+
+              {/* Mobile Cards */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {tutors.map((t) => (
+                  <div key={t.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-slate-900 text-sm">
+                          {t.name}{" "}
+                          <span className="text-xs font-normal text-slate-400">
+                            ({t.role})
+                          </span>
+                        </div>
+                        <div className="text-xs text-emu-green font-medium">
+                          {t.specialty}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => toggleTutorOnDuty(t)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+                          t.onDuty
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {t.onDuty ? "On Duty" : "Off Duty"}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 text-xs">
+                      {WEEKDAYS.map((d) => (
+                        <div
+                          key={d}
+                          className="flex items-center justify-between px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100"
+                        >
+                          <span className="font-bold text-slate-500">{d}</span>
+                          <span
+                            className={
+                              t.schedule[d] === "Off"
+                                ? "text-slate-300"
+                                : "text-slate-700"
+                            }
+                          >
+                            {t.schedule[d]}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex justify-end gap-4 pt-1">
+                      <button
+                        onClick={() => openEditTutorModal(t)}
+                        className="text-xs font-bold text-emu-green hover:underline"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDeleteTutor(t)}
+                        className="text-xs font-bold text-red-600 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tablet / Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs sm:text-sm">
                   <thead className="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
                     <tr>
@@ -1282,7 +1348,90 @@ export default function AdminPortal({
                   Export CSV Report
                 </a>
               </div>
-              <div className="overflow-x-auto">
+
+              {/* Mobile Cards */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {completed.length === 0 ? (
+                  <div className="p-6 text-center text-slate-400 text-xs">
+                    No completed visits logged yet.
+                  </div>
+                ) : (
+                  completed.slice(0, 20).map((v) => {
+                    const durMins = v.checkOutTime
+                      ? Math.max(
+                          1,
+                          Math.round(
+                            (new Date(v.checkOutTime).getTime() -
+                              new Date(v.checkInTime).getTime()) /
+                              60000
+                          )
+                        )
+                      : 0;
+                    const waitMins =
+                      v.reason === "Just Studying"
+                        ? 0
+                        : v.claimedAt
+                        ? Math.round(
+                            (new Date(v.claimedAt).getTime() -
+                              new Date(v.checkInTime).getTime()) /
+                              60000
+                          )
+                        : v.checkOutTime
+                        ? Math.round(
+                            (new Date(v.checkOutTime).getTime() -
+                              new Date(v.checkInTime).getTime()) /
+                              60000
+                          )
+                        : 0;
+                    return (
+                      <div key={v.id} className="p-4 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <span className="font-bold text-slate-900 text-sm">
+                              {v.name}
+                            </span>
+                            <span className="ml-1.5 text-xs text-slate-400">
+                              {v.eNumber}
+                            </span>
+                          </div>
+                          <span className="px-2 py-0.5 rounded bg-emu-light text-emu-green text-xs font-bold">
+                            {v.course}
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-600">
+                          {v.reason} • {durMins}m total •{" "}
+                          {v.reason === "Just Studying"
+                            ? "No wait"
+                            : `${waitMins}m wait`}{" "}
+                          • {v.feedback || "—"}
+                        </div>
+                        <div className="flex justify-end gap-4 pt-1">
+                          <button
+                            onClick={() => openEditVisitModal(v)}
+                            className="text-xs font-bold text-emu-green hover:underline"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() =>
+                              handleAdminAction(
+                                { action: "delete-visit", id: v.id },
+                                `Removed ${v.name}'s visit`
+                              )
+                            }
+                            className="text-xs font-bold text-red-600 hover:underline"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Tablet / Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs sm:text-sm">
                   <thead className="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
                     <tr>
