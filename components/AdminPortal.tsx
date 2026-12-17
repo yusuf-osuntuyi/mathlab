@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { PublicLabState, Tutor, Weekday } from "@/lib/types";
-import { COURSES, WEEKDAYS, formatClock, formatDuration } from "@/lib/constants";
+import type { PublicLabState, Tutor, Visit, Weekday } from "@/lib/types";
+import { COURSES, REASONS, WEEKDAYS, formatClock, formatDuration } from "@/lib/constants";
 import TrafficChart from "./TrafficChart";
 
 type AdminSubTab = "waitlist" | "roster";
@@ -15,7 +15,13 @@ const EMPTY_SCHEDULE: Record<Weekday, string> = {
   Fri: "Off",
 };
 
-export default function AdminPortal({ embedded = false }: { embedded?: boolean }) {
+export default function AdminPortal({
+  embedded = false,
+  onAuthChange,
+}: {
+  embedded?: boolean;
+  onAuthChange?: () => void;
+}) {
   const [labState, setLabState] = useState<PublicLabState | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [adminSubTab, setAdminSubTab] = useState<AdminSubTab>("waitlist");
@@ -47,6 +53,19 @@ export default function AdminPortal({ embedded = false }: { embedded?: boolean }
   });
   const [tutorError, setTutorError] = useState("");
   const [savingTutor, setSavingTutor] = useState(false);
+
+  // Edit Completed Visit Modal
+  const [visitModalOpen, setVisitModalOpen] = useState(false);
+  const [editingVisit, setEditingVisit] = useState<{
+    id: number;
+    name: string;
+    eNumber: string;
+    course: string;
+    reason: string;
+    feedback: string;
+  } | null>(null);
+  const [visitError, setVisitError] = useState("");
+  const [savingVisit, setSavingVisit] = useState(false);
 
   // Toasts
   const [toasts, setToasts] = useState<
@@ -99,8 +118,9 @@ export default function AdminPortal({ embedded = false }: { embedded?: boolean }
         return;
       }
       setPinInput("");
-      showToast("Admin & Tutor View unlocked", "success");
+      showToast("Signed in to Admin & Tutor View", "success");
       await fetchState();
+      onAuthChange?.();
     } catch {
       setPinError("Failed to verify passcode.");
     } finally {
@@ -110,13 +130,14 @@ export default function AdminPortal({ embedded = false }: { embedded?: boolean }
 
   async function handleLock() {
     await fetch("/api/admin/auth", { method: "DELETE" });
-    showToast("Admin view locked", "info");
+    showToast("Signed out of Admin view", "info");
     await fetchState();
+    onAuthChange?.();
   }
 
   async function handleAdminAction(
     payload:
-      | { action: "claim" | "done" | "manual-checkout"; id: number }
+      | { action: "claim" | "done" | "manual-checkout" | "delete-visit"; id: number }
       | { action: "adjust-staff"; role: "gas" | "si"; delta: number },
     toastMsg?: string
   ) {
@@ -219,6 +240,49 @@ export default function AdminPortal({ embedded = false }: { embedded?: boolean }
     });
     showToast(`Removed ${t.name}`, "info");
     await fetchState();
+  }
+
+  function openEditVisitModal(v: Visit) {
+    setEditingVisit({
+      id: v.id,
+      name: v.name,
+      eNumber: v.eNumber,
+      course: v.course,
+      reason: v.reason,
+      feedback: v.feedback || "",
+    });
+    setVisitError("");
+    setVisitModalOpen(true);
+  }
+
+  async function handleSaveVisit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingVisit) return;
+    setVisitError("");
+    if (!editingVisit.name.trim()) {
+      setVisitError("Student name is required.");
+      return;
+    }
+    setSavingVisit(true);
+    try {
+      const res = await fetch("/api/admin/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "edit-visit", ...editingVisit }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setVisitError(data.error || "Failed to update visit.");
+        return;
+      }
+      setVisitModalOpen(false);
+      showToast(`Updated visit for ${editingVisit.name}`, "success");
+      await fetchState();
+    } catch {
+      setVisitError("Network error.");
+    } finally {
+      setSavingVisit(false);
+    }
   }
 
   const occupancy = labState?.occupancy ?? 0;
@@ -555,6 +619,141 @@ export default function AdminPortal({ embedded = false }: { embedded?: boolean }
         </div>
       )}
 
+      {/* Edit Completed Visit Modal */}
+      {visitModalOpen && editingVisit && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-slate-900">
+                Edit Completed Visit
+              </h3>
+              <button
+                onClick={() => setVisitModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                ✕
+              </button>
+            </div>
+            <form onSubmit={handleSaveVisit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                    Student Name
+                  </label>
+                  <input
+                    type="text"
+                    value={editingVisit.name}
+                    onChange={(e) =>
+                      setEditingVisit({ ...editingVisit, name: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                    E-Number
+                  </label>
+                  <input
+                    type="text"
+                    value={editingVisit.eNumber}
+                    onChange={(e) =>
+                      setEditingVisit({
+                        ...editingVisit,
+                        eNumber: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none uppercase"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                    Course
+                  </label>
+                  <select
+                    value={editingVisit.course}
+                    onChange={(e) =>
+                      setEditingVisit({
+                        ...editingVisit,
+                        course: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 outline-none"
+                  >
+                    {COURSES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.code}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                    Reason
+                  </label>
+                  <select
+                    value={editingVisit.reason}
+                    onChange={(e) =>
+                      setEditingVisit({
+                        ...editingVisit,
+                        reason: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 outline-none"
+                  >
+                    {REASONS.map((r) => (
+                      <option key={r.label} value={r.label}>
+                        {r.label}
+                      </option>
+                    ))}
+                    <option value="Hand Raised">Hand Raised</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                  Feedback / Note
+                </label>
+                <input
+                  type="text"
+                  value={editingVisit.feedback}
+                  onChange={(e) =>
+                    setEditingVisit({
+                      ...editingVisit,
+                      feedback: e.target.value,
+                    })
+                  }
+                  placeholder="e.g., Helpful"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none"
+                />
+              </div>
+              {visitError && (
+                <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                  {visitError}
+                </div>
+              )}
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setVisitModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingVisit}
+                  className="flex-1 py-2.5 rounded-xl bg-emu-green hover:bg-emu-dark text-white font-bold text-sm"
+                >
+                  {savingVisit ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       <main className={embedded ? "space-y-6" : "flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8"}>
         {!labState?.isAdmin ? (
           <div className="max-w-sm mx-auto bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center mt-8">
@@ -605,7 +804,7 @@ export default function AdminPortal({ embedded = false }: { embedded?: boolean }
                   onClick={handleLock}
                   className="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 bg-white"
                 >
-                  Lock Admin View
+                  Sign Out
                 </button>
               </div>
             )}
@@ -1092,21 +1291,24 @@ export default function AdminPortal({ embedded = false }: { embedded?: boolean }
                       <th className="px-4 py-3 font-bold">Reason</th>
                       <th className="px-4 py-3 font-bold">Duration</th>
                       <th className="px-4 py-3 font-bold">Wait Time</th>
-                      <th className="px-5 py-3 font-bold">Feedback</th>
+                      <th className="px-4 py-3 font-bold">Feedback</th>
+                      <th className="px-5 py-3 font-bold text-right">
+                        Actions
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {completed.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={6}
+                          colSpan={7}
                           className="px-5 py-6 text-center text-slate-400 text-xs"
                         >
                           No completed visits logged yet.
                         </td>
                       </tr>
                     ) : (
-                      completed.slice(0, 12).map((v) => {
+                      completed.slice(0, 20).map((v) => {
                         const durMins = v.checkOutTime
                           ? Math.max(
                               1,
@@ -1137,6 +1339,9 @@ export default function AdminPortal({ embedded = false }: { embedded?: boolean }
                           <tr key={v.id} className="hover:bg-slate-50">
                             <td className="px-5 py-3 font-semibold text-slate-900">
                               {v.name}
+                              <span className="ml-1.5 text-[11px] font-normal text-slate-400">
+                                {v.eNumber}
+                              </span>
                             </td>
                             <td className="px-4 py-3">
                               <span className="px-2 py-0.5 rounded bg-emu-light text-emu-green text-xs font-bold">
@@ -1154,8 +1359,27 @@ export default function AdminPortal({ embedded = false }: { embedded?: boolean }
                                 ? "—"
                                 : `${waitMins}m`}
                             </td>
-                            <td className="px-5 py-3 text-xs font-semibold text-slate-600">
+                            <td className="px-4 py-3 text-xs font-semibold text-slate-600">
                               {v.feedback || "—"}
+                            </td>
+                            <td className="px-5 py-3 text-right whitespace-nowrap space-x-2">
+                              <button
+                                onClick={() => openEditVisitModal(v)}
+                                className="text-xs font-bold text-emu-green hover:underline"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                onClick={() =>
+                                  handleAdminAction(
+                                    { action: "delete-visit", id: v.id },
+                                    `Removed ${v.name}'s visit`
+                                  )
+                                }
+                                className="text-xs font-bold text-red-600 hover:underline"
+                              >
+                                Remove
+                              </button>
                             </td>
                           </tr>
                         );

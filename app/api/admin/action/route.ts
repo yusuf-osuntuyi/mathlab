@@ -4,6 +4,8 @@ import {
   adjustStaffCount,
   claimStudent,
   completeCheckOut,
+  deleteVisit,
+  updateVisit,
 } from "@/lib/db";
 
 export async function POST(request: Request) {
@@ -46,6 +48,41 @@ export async function POST(request: Request) {
       const delta = Number(body?.delta) || 0;
       const staff = await adjustStaffCount(role, delta);
       return NextResponse.json({ staff });
+    }
+
+    if (action === "edit-visit") {
+      const id = Number(body?.id);
+      const name = String(body?.name || "").trim();
+      const eNumber = String(body?.eNumber || "").trim().toUpperCase() || "N/A";
+      const course = String(body?.course || "").trim();
+      const reason = String(body?.reason || "").trim();
+      const feedback = String(body?.feedback || "").trim() || "—";
+      if (!Number.isFinite(id) || id <= 0 || !name || !course) {
+        return NextResponse.json(
+          { error: "Valid visit id, name, and course are required." },
+          { status: 400 }
+        );
+      }
+      const visit = await updateVisit(id, {
+        name,
+        eNumber,
+        course,
+        reason: reason || "Homework Question",
+        feedback,
+      });
+      if (!visit) {
+        return NextResponse.json({ error: "Visit not found" }, { status: 404 });
+      }
+      return NextResponse.json({ visit });
+    }
+
+    if (action === "delete-visit") {
+      const id = Number(body?.id);
+      const ok = await deleteVisit(id);
+      if (!ok) {
+        return NextResponse.json({ error: "Visit not found" }, { status: 404 });
+      }
+      return NextResponse.json({ ok: true });
     }
 
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });

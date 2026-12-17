@@ -22,6 +22,8 @@ export default function StudentPortal() {
   const [tab, setTab] = useState<StudentTab>("qr");
   const [mobileMode, setMobileMode] = useState<MobileMode>("checkin");
   const [labState, setLabState] = useState<PublicLabState | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(true);
 
   // Check-In Form State
   const [name, setName] = useState("");
@@ -107,9 +109,34 @@ export default function StudentPortal() {
 
   useEffect(() => {
     fetchState();
+    if (!autoRefresh) return;
     const pollId = setInterval(fetchState, 4000);
     return () => clearInterval(pollId);
-  }, [fetchState]);
+  }, [fetchState, autoRefresh]);
+
+  async function handleSignOut() {
+    await fetch("/api/admin/auth", { method: "DELETE" });
+    setMenuOpen(false);
+    showToast("Signed out of Admin view", "info");
+    await fetchState();
+  }
+
+  async function copyLink(action: "checkin" | "checkout") {
+    const url = `${window.location.origin}/?action=${action}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(`Copied ${action} link`, "success");
+    } catch {
+      showToast(url, "info");
+    }
+    setMenuOpen(false);
+  }
+
+  function handlePrintQr() {
+    setTab("qr");
+    setMenuOpen(false);
+    setTimeout(() => window.print(), 150);
+  }
 
   function switchMobileMode(mode: MobileMode) {
     setMobileMode(mode);
@@ -430,6 +457,139 @@ export default function StudentPortal() {
                 </span>
               </button>
             </nav>
+
+            {/* Settings Hamburger Menu */}
+            <div className="relative self-end lg:self-auto">
+              <button
+                onClick={() => setMenuOpen((o) => !o)}
+                aria-label="Settings menu"
+                className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M4 6h16M4 12h16M4 18h16"
+                  />
+                </svg>
+              </button>
+
+              {menuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setMenuOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 z-50 space-y-4">
+                    <div className="pb-3 border-b border-slate-100">
+                      <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        Lab Info &amp; Hours
+                      </div>
+                      <div className="text-sm font-bold text-slate-900 mt-1">
+                        411 Pray-Harrold Hall
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        Mon–Fri • 9:00 AM – 5:00 PM
+                      </div>
+                    </div>
+
+                    {/* Admin Session */}
+                    <div className="pb-3 border-b border-slate-100 space-y-2">
+                      <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        Admin &amp; Tutor Session
+                      </div>
+                      {labState?.isAdmin ? (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">
+                            Signed In
+                          </span>
+                          <button
+                            onClick={handleSignOut}
+                            className="text-xs font-bold text-red-600 hover:underline"
+                          >
+                            Sign Out
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            setTab("admin");
+                            setMenuOpen(false);
+                          }}
+                          className="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold text-center"
+                        >
+                          Admin Sign In
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Preferences */}
+                    <div className="pb-3 border-b border-slate-100">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="text-xs font-bold text-slate-800">
+                            Live Auto-Refresh
+                          </div>
+                          <div className="text-[11px] text-slate-400">
+                            Sync every 4 seconds
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => setAutoRefresh((v) => !v)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                            autoRefresh
+                              ? "bg-emu-light text-emu-green"
+                              : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          {autoRefresh ? "On" : "Off"}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Quick Actions */}
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                        Quick Actions
+                      </div>
+                      <button
+                        onClick={() => copyLink("checkin")}
+                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 text-xs font-semibold text-slate-700"
+                      >
+                        🔗 Copy Check-In Link
+                      </button>
+                      <button
+                        onClick={() => copyLink("checkout")}
+                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 text-xs font-semibold text-slate-700"
+                      >
+                        🔗 Copy Check-Out Link
+                      </button>
+                      <button
+                        onClick={handlePrintQr}
+                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 text-xs font-semibold text-slate-700"
+                      >
+                        🖨️ Print QR Station
+                      </button>
+                      {labState?.isAdmin && (
+                        <a
+                          href="/api/admin/export"
+                          onClick={() => setMenuOpen(false)}
+                          className="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 text-xs font-semibold text-emu-green"
+                        >
+                          📥 Export CSV Report
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </header>
@@ -1313,7 +1473,7 @@ export default function StudentPortal() {
           </section>
         )}
         {/* TAB 5: ADMIN & TUTOR VIEW (Passcode Protected) */}
-        {tab === "admin" && <AdminPortal embedded />}
+        {tab === "admin" && <AdminPortal embedded onAuthChange={fetchState} />}
       </main>
 
       <footer className="py-6 text-center text-xs text-slate-400">

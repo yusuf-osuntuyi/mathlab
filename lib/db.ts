@@ -839,3 +839,59 @@ export async function deleteTutor(id: number): Promise<boolean> {
   writeLocalStore(store);
   return store.tutors.length < prevLen;
 }
+
+export async function updateVisit(
+  id: number,
+  updates: {
+    name: string;
+    eNumber: string;
+    course: string;
+    reason: string;
+    feedback: string;
+  }
+): Promise<Visit | null> {
+  if (getConnectionString()) {
+    await ensurePgSchema();
+    const db = getPool();
+    const res = await db.query(
+      `UPDATE mathlab_visits
+       SET name = $2, e_number = $3, course = $4, reason = $5, feedback = $6
+       WHERE id = $1 RETURNING *`,
+      [
+        id,
+        updates.name,
+        updates.eNumber,
+        updates.course,
+        updates.reason,
+        updates.feedback,
+      ]
+    );
+    return res.rowCount ? mapPgRow(res.rows[0]) : null;
+  }
+
+  const store = readLocalStore();
+  const visit = store.visits.find((v) => v.id === id);
+  if (!visit) return null;
+  visit.name = updates.name;
+  visit.eNumber = updates.eNumber;
+  visit.course = updates.course;
+  visit.reason = updates.reason;
+  visit.feedback = updates.feedback;
+  writeLocalStore(store);
+  return visit;
+}
+
+export async function deleteVisit(id: number): Promise<boolean> {
+  if (getConnectionString()) {
+    await ensurePgSchema();
+    const db = getPool();
+    const res = await db.query(`DELETE FROM mathlab_visits WHERE id = $1`, [id]);
+    return (res.rowCount ?? 0) > 0;
+  }
+
+  const store = readLocalStore();
+  const prevLen = store.visits.length;
+  store.visits = store.visits.filter((v) => v.id !== id);
+  writeLocalStore(store);
+  return store.visits.length < prevLen;
+}
