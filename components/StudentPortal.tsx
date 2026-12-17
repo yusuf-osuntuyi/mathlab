@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { PublicLabState, Visit } from "@/lib/types";
 import {
@@ -24,6 +24,8 @@ export default function StudentPortal() {
   const [labState, setLabState] = useState<PublicLabState | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [qrSlide, setQrSlide] = useState<MobileMode>("checkin");
+  const qrCarouselRef = useRef<HTMLDivElement | null>(null);
 
   // Check-In Form State
   const [name, setName] = useState("");
@@ -136,6 +138,23 @@ export default function StudentPortal() {
     setTab("qr");
     setMenuOpen(false);
     setTimeout(() => window.print(), 150);
+  }
+
+  function slideToQr(mode: MobileMode) {
+    setQrSlide(mode);
+    const el = qrCarouselRef.current;
+    if (!el) return;
+    el.scrollTo({
+      left: mode === "checkout" ? el.clientWidth : 0,
+      behavior: "smooth",
+    });
+  }
+
+  function handleQrScroll() {
+    const el = qrCarouselRef.current;
+    if (!el || el.clientWidth === 0) return;
+    const isOut = el.scrollLeft / el.clientWidth >= 0.5;
+    setQrSlide(isOut ? "checkout" : "checkin");
   }
 
   function switchMobileMode(mode: MobileMode) {
@@ -1486,7 +1505,130 @@ export default function StudentPortal() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            {/* Mobile & Tablet (< lg): Single Swipeable QR Box */}
+            <div className="lg:hidden max-w-md mx-auto bg-white rounded-3xl border-2 border-slate-200 shadow-sm overflow-hidden">
+              {/* Sliding Segmented Toggle */}
+              <div className="p-4 pb-0">
+                <div className="relative grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                  <div
+                    className={`absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-lg transition-transform duration-200 shadow-sm ${
+                      qrSlide === "checkout"
+                        ? "translate-x-full bg-slate-900"
+                        : "translate-x-0 bg-emu-green"
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => slideToQr("checkin")}
+                    className={`relative z-10 py-2 rounded-lg text-xs font-bold transition-colors ${
+                      qrSlide === "checkin" ? "text-white" : "text-slate-600"
+                    }`}
+                  >
+                    Check In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => slideToQr("checkout")}
+                    className={`relative z-10 py-2 rounded-lg text-xs font-bold transition-colors ${
+                      qrSlide === "checkout" ? "text-white" : "text-slate-600"
+                    }`}
+                  >
+                    Check Out
+                  </button>
+                </div>
+              </div>
+
+              {/* Horizontal Scroll-Snap Carousel */}
+              <div
+                ref={qrCarouselRef}
+                onScroll={handleQrScroll}
+                className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth"
+              >
+                {/* Slide 1: Check In (Default) */}
+                <div className="w-full shrink-0 snap-center p-6 flex flex-col items-center text-center">
+                  <div className="px-4 py-1.5 rounded-full bg-emu-green text-white text-xs font-bold uppercase tracking-wider mb-4">
+                    Step 1: Arriving
+                  </div>
+                  <h3 className="text-2xl font-extrabold text-slate-900">
+                    Check In
+                  </h3>
+                  <p className="text-sm text-slate-500 mt-1 mb-5">
+                    Join the tutor waitlist or log a quiet study seat.
+                  </p>
+
+                  <QrCodeBox action="checkin" color="#006633" />
+
+                  <button
+                    onClick={() => {
+                      setTab("mobile");
+                      switchMobileMode("checkin");
+                    }}
+                    className="tappable w-full py-3.5 px-5 rounded-2xl bg-emu-green hover:bg-emu-dark text-white font-bold text-sm shadow-sm"
+                  >
+                    Open Check-In Form
+                  </button>
+                </div>
+
+                {/* Slide 2: Check Out */}
+                <div className="w-full shrink-0 snap-center p-6 flex flex-col items-center text-center">
+                  <div className="px-4 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold uppercase tracking-wider mb-4">
+                    Step 2: Leaving
+                  </div>
+                  <h3 className="text-2xl font-extrabold text-slate-900">
+                    Check Out
+                  </h3>
+                  <p className="text-sm text-slate-500 mt-1 mb-5">
+                    Free up your seat &amp; share optional 1-tap feedback.
+                  </p>
+
+                  <QrCodeBox action="checkout" color="#0f172a" />
+
+                  <button
+                    onClick={() => {
+                      setTab("mobile");
+                      switchMobileMode("checkout");
+                    }}
+                    className="tappable w-full py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm"
+                  >
+                    Open Check-Out Form
+                  </button>
+                </div>
+              </div>
+
+              {/* Swipe Hint & Dots */}
+              <div className="pb-4 px-6 flex items-center justify-between text-[11px] text-slate-400 font-medium">
+                <span>
+                  {qrSlide === "checkin"
+                    ? "Slide right for Check Out →"
+                    : "← Slide left for Check In"}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    aria-label="Check In QR"
+                    onClick={() => slideToQr("checkin")}
+                    className={`h-2 rounded-full transition-all ${
+                      qrSlide === "checkin"
+                        ? "w-5 bg-emu-green"
+                        : "w-2 bg-slate-300"
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    aria-label="Check Out QR"
+                    onClick={() => slideToQr("checkout")}
+                    className={`h-2 rounded-full transition-all ${
+                      qrSlide === "checkout"
+                        ? "w-5 bg-slate-900"
+                        : "w-2 bg-slate-300"
+                    }`}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop (lg+): Two Side-by-Side QR Boxes */}
+            <div className="hidden lg:grid lg:grid-cols-2 gap-6 max-w-4xl mx-auto">
               <div className="bg-white rounded-3xl border-2 border-emu-green/20 shadow-sm p-6 sm:p-8 flex flex-col items-center text-center">
                 <div className="px-4 py-1.5 rounded-full bg-emu-green text-white text-xs font-bold uppercase tracking-wider mb-5">
                   Step 1: Arriving
