@@ -15,7 +15,7 @@ const EMPTY_SCHEDULE: Record<Weekday, string> = {
   Fri: "Off",
 };
 
-export default function AdminPortal() {
+export default function AdminPortal({ embedded = false }: { embedded?: boolean }) {
   const [labState, setLabState] = useState<PublicLabState | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [adminSubTab, setAdminSubTab] = useState<AdminSubTab>("waitlist");
@@ -257,40 +257,42 @@ export default function AdminPortal() {
 
   return (
     <>
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white font-extrabold text-lg shadow-sm shrink-0">
-              E
+      {!embedded && (
+        <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white font-extrabold text-lg shadow-sm shrink-0">
+                E
+              </div>
+              <div>
+                <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+                  EMU Math Lab — Admin &amp; Tutor Portal
+                </h1>
+                <p className="text-xs text-slate-500 font-medium">
+                  411 Pray-Harrold Hall • Coordinator &amp; Tutor Desk
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
-                EMU Math Lab — Admin &amp; Tutor Portal
-              </h1>
-              <p className="text-xs text-slate-500 font-medium">
-                411 Pray-Harrold Hall • Coordinator &amp; Tutor Desk
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <a
-              href="/"
-              className="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50"
-            >
-              Student Site ↗
-            </a>
-            {labState?.isAdmin && (
-              <button
-                onClick={handleLock}
-                className="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 bg-white"
+            <div className="flex items-center gap-2">
+              <a
+                href="/"
+                className="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50"
               >
-                Lock
-              </button>
-            )}
+                Student Site ↗
+              </a>
+              {labState?.isAdmin && (
+                <button
+                  onClick={handleLock}
+                  className="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 bg-white"
+                >
+                  Lock
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       {/* Toasts */}
       <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none">
@@ -553,7 +555,7 @@ export default function AdminPortal() {
         </div>
       )}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <main className={embedded ? "space-y-6" : "flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8"}>
         {!labState?.isAdmin ? (
           <div className="max-w-sm mx-auto bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center mt-8">
             <div className="w-12 h-12 rounded-2xl bg-emu-light text-emu-green flex items-center justify-center mx-auto mb-4 text-xl">
@@ -594,6 +596,19 @@ export default function AdminPortal() {
           </div>
         ) : (
           <div className="space-y-6">
+            {embedded && (
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-slate-500 font-medium">
+                  Synced live with database • Auto-refreshes every 4s
+                </p>
+                <button
+                  onClick={handleLock}
+                  className="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 bg-white"
+                >
+                  Lock Admin View
+                </button>
+              </div>
+            )}
             {/* 4 Live Metric Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">

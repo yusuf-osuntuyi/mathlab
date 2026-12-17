@@ -11,14 +11,15 @@ import {
   WEEKDAYS,
 } from "@/lib/constants";
 import QrCodeBox from "./QrCodeBox";
+import AdminPortal from "./AdminPortal";
 
-type StudentTab = "mobile" | "hand" | "tutors" | "qr";
+type StudentTab = "qr" | "mobile" | "hand" | "tutors" | "admin";
 type MobileMode = "checkin" | "checkout";
 
 export default function StudentPortal() {
   const searchParams = useSearchParams();
 
-  const [tab, setTab] = useState<StudentTab>("mobile");
+  const [tab, setTab] = useState<StudentTab>("qr");
   const [mobileMode, setMobileMode] = useState<MobileMode>("checkin");
   const [labState, setLabState] = useState<PublicLabState | null>(null);
 
@@ -330,6 +331,7 @@ export default function StudentPortal() {
 
   const occupancy = labState?.occupancy ?? 0;
   const maxCapacity = labState?.maxCapacity ?? 40;
+  const waitingCount = labState?.waitingCount ?? 0;
   const estWaitMins = labState?.estWaitMins ?? 0;
   const staff = labState?.staff ?? { gas: 3, si: 1 };
   const activeStudents = labState?.activeStudents ?? [];
@@ -348,10 +350,10 @@ export default function StudentPortal() {
 
   return (
     <>
-      {/* Student Header (No Admin Link) */}
+      {/* Unified Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-emu-green flex items-center justify-center text-white font-extrabold text-lg shadow-sm shrink-0">
@@ -369,10 +371,20 @@ export default function StudentPortal() {
               </div>
             </div>
 
-            <nav className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 w-full md:w-auto overflow-x-auto">
+            <nav className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 w-full lg:w-auto overflow-x-auto">
+              <button
+                onClick={() => setTab("qr")}
+                className={`flex-1 lg:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
+                  tab === "qr"
+                    ? "bg-emu-green text-white shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                QR Station
+              </button>
               <button
                 onClick={() => setTab("mobile")}
-                className={`flex-1 md:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
+                className={`flex-1 lg:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
                   tab === "mobile"
                     ? "bg-emu-green text-white shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
@@ -386,7 +398,7 @@ export default function StudentPortal() {
                   setHandPass(null);
                   setHandError("");
                 }}
-                className={`flex-1 md:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap flex items-center justify-center gap-1 ${
+                className={`flex-1 lg:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap flex items-center justify-center gap-1 ${
                   tab === "hand"
                     ? "bg-amber-500 text-white shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
@@ -396,7 +408,7 @@ export default function StudentPortal() {
               </button>
               <button
                 onClick={() => setTab("tutors")}
-                className={`flex-1 md:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
+                className={`flex-1 lg:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
                   tab === "tutors"
                     ? "bg-emu-green text-white shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
@@ -405,14 +417,17 @@ export default function StudentPortal() {
                 Tutors &amp; Schedule
               </button>
               <button
-                onClick={() => setTab("qr")}
-                className={`flex-1 md:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
-                  tab === "qr"
+                onClick={() => setTab("admin")}
+                className={`flex-1 lg:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                  tab === "admin"
                     ? "bg-emu-green text-white shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                QR Station
+                Admin &amp; Tutor View
+                <span className="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800">
+                  {waitingCount}
+                </span>
               </button>
             </nav>
           </div>
@@ -433,7 +448,7 @@ export default function StudentPortal() {
         ))}
       </div>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {/* TAB 1: MOBILE CHECK-IN / CHECK-OUT */}
         {tab === "mobile" && (
           <div className="max-w-md mx-auto">
@@ -1297,6 +1312,8 @@ export default function StudentPortal() {
             </div>
           </section>
         )}
+        {/* TAB 5: ADMIN & TUTOR VIEW (Passcode Protected) */}
+        {tab === "admin" && <AdminPortal embedded />}
       </main>
 
       <footer className="py-6 text-center text-xs text-slate-400">
