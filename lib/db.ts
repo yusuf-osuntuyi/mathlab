@@ -147,7 +147,9 @@ function createInitialSeedVisits(): Visit[] {
 // ==========================================
 // LOCAL JSON FALLBACK (when DATABASE_URL is unset)
 // ==========================================
-const LOCAL_FILE = path.join(process.cwd(), ".data", "mathlab.json");
+const LOCAL_FILE = process.env.VERCEL
+  ? path.join("/tmp", "mathlab.json")
+  : path.join(process.cwd(), ".data", "mathlab.json");
 
 function readLocalStore(): LocalStore {
   const dir = path.dirname(LOCAL_FILE);
