@@ -542,6 +542,9 @@ export default function StudentPortal() {
                       <div className="text-xs text-slate-500">
                         Mon–Fri • 9:00 AM – 5:00 PM
                       </div>
+                      <div className="text-[11px] text-slate-400 mt-1.5">
+                        Built by <span className="font-semibold text-slate-600">Yusuf Osuntuyi</span>
+                      </div>
                     </div>
 
                     {/* Admin Session */}
@@ -1559,8 +1562,11 @@ export default function StudentPortal() {
         {tab === "admin" && <AdminPortal embedded onAuthChange={fetchState} />}
       </main>
 
-      <footer className="py-6 text-center text-xs text-slate-400">
-        EMU College of Arts &amp; Sciences Math Lab • 411 Pray-Harrold Hall
+      <footer className="py-6 px-4 text-center text-xs text-slate-400 space-y-1">
+        <div>EMU College of Arts &amp; Sciences Math Lab • 411 Pray-Harrold Hall</div>
+        <div className="text-[11px] text-slate-400/90">
+          Designed &amp; built by <span className="font-semibold text-slate-600">Yusuf Osuntuyi</span> • &copy; {new Date().getFullYear()}
+        </div>
       </footer>
     </>
   );

@@ -1,6 +1,7 @@
 {
   "name": "emu-mathlab-checkin",
   "version": "1.0.0",
+  "author": "Yusuf Osuntuyi",
   "private": true,
   "scripts": {
     "dev": "next dev",

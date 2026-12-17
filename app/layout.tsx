@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   title: "EMU Math Lab Check-In & Check-Out Dashboard | 411 Pray-Harrold",
   description:
     "College of Arts & Sciences Math Lab Check-In, Tutor Waitlist, and Occupancy Dashboard at 411 Pray-Harrold Hall.",
+  authors: [{ name: "Yusuf Osuntuyi" }],
+  creator: "Yusuf Osuntuyi",
 };
 
 export default function RootLayout({
