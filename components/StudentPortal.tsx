@@ -85,12 +85,17 @@ export default function StudentPortal() {
     }, 2800);
   }, []);
 
+  const fetchSeqRef = useRef(0);
+
   const fetchState = useCallback(async () => {
+    const seq = ++fetchSeqRef.current;
     try {
       const res = await fetch("/api/state", { cache: "no-store" });
       if (!res.ok) return;
       const data: PublicLabState = await res.json();
-      setLabState(data);
+      if (seq === fetchSeqRef.current) {
+        setLabState(data);
+      }
     } catch (err) {
       console.error("Failed to fetch lab state:", err);
     }

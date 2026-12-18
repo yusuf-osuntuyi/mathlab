@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { get as blobGet, put as blobPut } from "@vercel/blob";
 import { Pool } from "pg";
 import type { PublicLabState, StaffState, Tutor, Visit, VisitStatus, Weekday } from "./types";
 
@@ -233,41 +234,73 @@ function createInitialSeedTutors(): Tutor[] {
 }
 
 // ==========================================
-// LOCAL JSON FALLBACK (when DATABASE_URL is unset)
+// VERCEL BLOB / LOCAL JSON FALLBACK (when DATABASE_URL is unset)
 // ==========================================
+const BLOB_PATH = "mathlab-state.json";
 const LOCAL_FILE = process.env.VERCEL
   ? path.join("/tmp", "mathlab.json")
   : path.join(process.cwd(), ".data", "mathlab.json");
 
-function readLocalStore(): LocalStore {
+function createInitialLocalStore(): LocalStore {
+  return {
+    nextId: 9,
+    nextTutorId: 5,
+    staff: { gas: 3, si: 1 },
+    visits: createInitialSeedVisits(),
+    tutors: createInitialSeedTutors(),
+  };
+}
+
+function normalizeStore(parsed: Partial<LocalStore>): LocalStore {
+  return {
+    nextId: parsed.nextId ?? 9,
+    nextTutorId: parsed.nextTutorId ?? 5,
+    staff: parsed.staff ?? { gas: 3, si: 1 },
+    visits: parsed.visits ?? [],
+    tutors: parsed.tutors ?? createInitialSeedTutors(),
+  };
+}
+
+async function readStore(): Promise<LocalStore> {
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    try {
+      const res = await blobGet(BLOB_PATH, { access: "private", useCache: false });
+      if (res && res.stream) {
+        const parsed = (await new Response(res.stream).json()) as Partial<LocalStore>;
+        return normalizeStore(parsed);
+      }
+    } catch (err) {
+      console.error("Blob read error, initializing:", err);
+    }
+    const initial = createInitialLocalStore();
+    await writeStore(initial);
+    return initial;
+  }
+
   const dir = path.dirname(LOCAL_FILE);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
   if (!fs.existsSync(LOCAL_FILE)) {
-    const initial: LocalStore = {
-      nextId: 9,
-      nextTutorId: 5,
-      staff: { gas: 3, si: 1 },
-      visits: createInitialSeedVisits(),
-      tutors: createInitialSeedTutors(),
-    };
+    const initial = createInitialLocalStore();
     fs.writeFileSync(LOCAL_FILE, JSON.stringify(initial, null, 2), "utf8");
     return initial;
   }
   const raw = fs.readFileSync(LOCAL_FILE, "utf8");
-  const parsed = JSON.parse(raw) as Partial<LocalStore>;
-  if (!parsed.tutors) {
-    parsed.tutors = createInitialSeedTutors();
-    parsed.nextTutorId = 5;
-  }
-  if (!parsed.visits) parsed.visits = [];
-  if (!parsed.staff) parsed.staff = { gas: 3, si: 1 };
-  if (!parsed.nextId) parsed.nextId = 9;
-  return parsed as LocalStore;
+  return normalizeStore(JSON.parse(raw) as Partial<LocalStore>);
 }
 
-function writeLocalStore(store: LocalStore): void {
+async function writeStore(store: LocalStore): Promise<void> {
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    await blobPut(BLOB_PATH, JSON.stringify(store), {
+      access: "private",
+      allowOverwrite: true,
+      addRandomSuffix: false,
+      contentType: "application/json",
+    });
+    return;
+  }
+
   const dir = path.dirname(LOCAL_FILE);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -441,7 +474,7 @@ export async function getRawState(): Promise<{
     };
   }
 
-  const store = readLocalStore();
+  const store = await readStore();
   return { visits: store.visits, staff: store.staff, tutors: store.tutors };
 }
 
@@ -554,7 +587,7 @@ export async function createCheckIn(input: {
     };
   }
 
-  const store = readLocalStore();
+  const store = await readStore();
   const visit: Visit = {
     id: store.nextId++,
     name: input.name,
@@ -571,7 +604,7 @@ export async function createCheckIn(input: {
     feedback: "",
   };
   store.visits.push(visit);
-  writeLocalStore(store);
+  await writeStore(store);
 
   const waitingCount = store.visits.filter((v) => v.status === "Waiting").length;
   return {
@@ -619,7 +652,7 @@ export async function raiseHandForHelp(input: {
         };
       }
     } else {
-      const store = readLocalStore();
+      const store = await readStore();
       const visit = store.visits.find(
         (v) => v.id === input.id && v.status !== "Completed"
       );
@@ -632,7 +665,7 @@ export async function raiseHandForHelp(input: {
         if (input.course) visit.course = input.course;
         if (seat) visit.seat = seat;
         if (topic) visit.topic = topic;
-        writeLocalStore(store);
+        await writeStore(store);
         const waitingCount = store.visits.filter((v) => v.status === "Waiting").length;
         return {
           visit,
@@ -668,12 +701,12 @@ export async function lowerHand(id: number): Promise<Visit | null> {
     return res.rowCount ? mapPgRow(res.rows[0]) : null;
   }
 
-  const store = readLocalStore();
+  const store = await readStore();
   const visit = store.visits.find((v) => v.id === id && v.status === "Waiting");
   if (!visit) return null;
   visit.handRaised = false;
   visit.status = "Studying";
-  writeLocalStore(store);
+  await writeStore(store);
   return visit;
 }
 
@@ -699,7 +732,7 @@ export async function completeCheckOut(
     return res.rowCount ? mapPgRow(res.rows[0]) : null;
   }
 
-  const store = readLocalStore();
+  const store = await readStore();
   const visit = store.visits.find((v) => v.id === id);
   if (!visit) return null;
   visit.status = "Completed";
@@ -708,7 +741,7 @@ export async function completeCheckOut(
   if (!visit.feedback && feedback) {
     visit.feedback = feedback;
   }
-  writeLocalStore(store);
+  await writeStore(store);
   return visit;
 }
 
@@ -728,13 +761,13 @@ export async function claimStudent(id: number): Promise<Visit | null> {
     return res.rowCount ? mapPgRow(res.rows[0]) : null;
   }
 
-  const store = readLocalStore();
+  const store = await readStore();
   const visit = store.visits.find((v) => v.id === id);
   if (!visit || visit.status !== "Waiting") return null;
   visit.status = "In Session";
   visit.handRaised = false;
   visit.claimedAt = claimedAt;
-  writeLocalStore(store);
+  await writeStore(store);
   return visit;
 }
 
@@ -757,9 +790,9 @@ export async function adjustStaffCount(
     return staff;
   }
 
-  const store = readLocalStore();
+  const store = await readStore();
   store.staff[role] = Math.max(0, store.staff[role] + delta);
-  writeLocalStore(store);
+  await writeStore(store);
   return store.staff;
 }
 
@@ -799,7 +832,7 @@ export async function saveTutor(
     return mapPgTutor(res.rows[0]);
   }
 
-  const store = readLocalStore();
+  const store = await readStore();
   if (input.id) {
     const existing = store.tutors.find((t) => t.id === input.id);
     if (existing) {
@@ -808,7 +841,7 @@ export async function saveTutor(
       existing.specialty = input.specialty;
       existing.onDuty = input.onDuty;
       existing.schedule = input.schedule;
-      writeLocalStore(store);
+      await writeStore(store);
       return existing;
     }
   }
@@ -821,7 +854,7 @@ export async function saveTutor(
     schedule: input.schedule,
   };
   store.tutors.push(created);
-  writeLocalStore(store);
+  await writeStore(store);
   return created;
 }
 
@@ -833,10 +866,10 @@ export async function deleteTutor(id: number): Promise<boolean> {
     return (res.rowCount ?? 0) > 0;
   }
 
-  const store = readLocalStore();
+  const store = await readStore();
   const prevLen = store.tutors.length;
   store.tutors = store.tutors.filter((t) => t.id !== id);
-  writeLocalStore(store);
+  await writeStore(store);
   return store.tutors.length < prevLen;
 }
 
@@ -869,7 +902,7 @@ export async function updateVisit(
     return res.rowCount ? mapPgRow(res.rows[0]) : null;
   }
 
-  const store = readLocalStore();
+  const store = await readStore();
   const visit = store.visits.find((v) => v.id === id);
   if (!visit) return null;
   visit.name = updates.name;
@@ -877,7 +910,7 @@ export async function updateVisit(
   visit.course = updates.course;
   visit.reason = updates.reason;
   visit.feedback = updates.feedback;
-  writeLocalStore(store);
+  await writeStore(store);
   return visit;
 }
 
@@ -889,9 +922,9 @@ export async function deleteVisit(id: number): Promise<boolean> {
     return (res.rowCount ?? 0) > 0;
   }
 
-  const store = readLocalStore();
+  const store = await readStore();
   const prevLen = store.visits.length;
   store.visits = store.visits.filter((v) => v.id !== id);
-  writeLocalStore(store);
+  await writeStore(store);
   return store.visits.length < prevLen;
 }

@@ -10,6 +10,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "chart.js": "^4.4.7",
     "next": "^15.1.6",
     "pg": "^8.13.1",

@@ -41,7 +41,7 @@ export default function TrafficChart({
       chartRef.current.data.labels = labels;
       chartRef.current.data.datasets[0].data = todayArrivals;
       chartRef.current.data.datasets[1].data = semesterAvg;
-      chartRef.current.update();
+      chartRef.current.update("none");
       return;
     }
 

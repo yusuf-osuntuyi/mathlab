@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PublicLabState, Tutor, Visit, Weekday } from "@/lib/types";
 import { COURSES, REASONS, WEEKDAYS, formatClock, formatDuration } from "@/lib/constants";
 import TrafficChart from "./TrafficChart";
@@ -80,12 +80,17 @@ export default function AdminPortal({
     }, 2800);
   }, []);
 
+  const fetchSeqRef = useRef(0);
+
   const fetchState = useCallback(async () => {
+    const seq = ++fetchSeqRef.current;
     try {
       const res = await fetch("/api/state", { cache: "no-store" });
       if (!res.ok) return;
       const data: PublicLabState = await res.json();
-      setLabState(data);
+      if (seq === fetchSeqRef.current) {
+        setLabState(data);
+      }
     } catch (err) {
       console.error("Failed to fetch admin state:", err);
     }
@@ -141,6 +146,8 @@ export default function AdminPortal({
       | { action: "adjust-staff"; role: "gas" | "si"; delta: number },
     toastMsg?: string
   ) {
+    // Invalidate any in-flight background poll so stale state cannot overwrite this mutation
+    fetchSeqRef.current += 1;
     try {
       const res = await fetch("/api/admin/action", {
         method: "POST",
